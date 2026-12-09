@@ -69,11 +69,6 @@ The jar is written to `build/libs/z2l-leakfix-1.0.0.jar`.
 
 Building requires JDK 21 or newer; the compiler targets Java 21 bytecode (`--release 21`).
 
-## Contributors
-
-- **[Z2L](https://github.com/laozhangzi)** – author and maintainer
-- **DeepSeek** – code analysis, debugging and fixes
-
 ## License
 
 MIT. See [LICENSE](LICENSE).
