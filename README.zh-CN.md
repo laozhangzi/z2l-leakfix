@@ -6,8 +6,8 @@
 它是为一个特定的 Minecraft 1.21.1 整合包写的——在两个存档之间来回切换时，旧的 `ClientLevel` /
 `LocalPlayer` / `IntegratedServer` 会缓慢累积，最终耗尽内存。
 
-模组不改变游戏玩法。所有清理都基于反射，并用 `try/catch` 包裹；失败时只会在日志里输出
-`[z2l-leakfix] FAIL ...`，不会导致崩溃。
+模组不改变游戏玩法。所有清理都基于反射，并用 `try/catch` 包裹；失败时只会输出一条
+`z2l-leakfix` WARN 日志（`FAIL ...`），不会导致崩溃。
 
 ## 环境要求
 
@@ -56,8 +56,8 @@ Immersive Melodies 进度表、Presence Footsteps 待播放音效），让旧维
 
 ## 注意事项
 
-- 字段名与开发时对应的模组版本绑定。模组更新后，某项清理可能失效；日志中会出现一行
-  `[z2l-leakfix] FAIL ...`，除此之外不会有其他影响。
+- 字段名与开发时对应的模组版本绑定。模组更新后，某项清理可能失效；日志中会出现一条
+  `z2l-leakfix` WARN 日志（`FAIL ...`），除此之外不会有其他影响。
 - 本模组仅作用于客户端，不影响专用服务器。
 - 不会触碰 Create 机械装置 / Create Aeronautics 跨维度列车，也不会改动 Xaero 地图传送。
 

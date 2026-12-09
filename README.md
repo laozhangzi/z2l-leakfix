@@ -8,7 +8,7 @@ switching between saves slowly accumulated old `ClientLevel` / `LocalPlayer` / `
 instances until the game ran out of memory.
 
 The mod does not change gameplay. Its cleanups are reflection-based, guarded by `try/catch`,
-and log failures as `[z2l-leakfix] FAIL ...` instead of crashing.
+and log failures as `z2l-leakfix` WARN entries (`FAIL ...`) instead of crashing.
 
 ## Requirements
 
@@ -62,8 +62,8 @@ optional server-side pass is dispatched through `MinecraftServer.execute`.
 ## Notes
 
 - Field names are bound to the mod versions this was developed against. After a mod update,
-  a cleanup may stop working; the log will contain a `[z2l-leakfix] FAIL ...` line and nothing
-  else happens.
+  a cleanup may stop working; the log will contain a `z2l-leakfix` WARN entry (`FAIL ...`) and
+  nothing else happens.
 - The mod is client-side and does not affect dedicated servers.
 - Create contraptions / Create Aeronautics cross-dimension trains and Xaero map teleport are
   intentionally left alone.

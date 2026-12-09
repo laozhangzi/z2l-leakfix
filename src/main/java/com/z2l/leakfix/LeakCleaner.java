@@ -7,11 +7,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * 全部通过反射访问 Minecraft / 模组类，避免编译期依赖。
  * 维度切换后会在 2s/5s/10s/20s 各清理一次，覆盖延迟注册的缓存。
  */
 public final class LeakCleaner {
+    private static final Logger LOGGER = LoggerFactory.getLogger("z2l-leakfix");
+
     private static final String[][] STALE_PLAYER_MAPS = {
             {"slimeknights.mantle.util.OffhandCooldownTracker", "TRACKERS"},
             {"slimeknights.tconstruct.tools.logic.EquipmentChangeWatcher", "CLIENT_WATCHERS"}
@@ -25,7 +30,15 @@ public final class LeakCleaner {
     }
 
     private static void log(String msg) {
-        System.out.println("[z2l-leakfix] " + msg);
+        LOGGER.info(msg);
+    }
+
+    private static void debug(String msg) {
+        LOGGER.debug(msg);
+    }
+
+    private static void warn(String msg) {
+        LOGGER.warn(msg);
     }
 
     public static void watchLoop() {
@@ -66,7 +79,7 @@ public final class LeakCleaner {
             level = mc.getClass().getField("level").get(mc);
         } catch (Throwable ignored) {
         }
-        log("clean start, level=" + System.identityHashCode(level));
+        debug("clean start, level=" + System.identityHashCode(level));
         for (String[] p : STALE_PLAYER_MAPS) {
             clearStalePlayers(p[0], p[1], mc);
         }
@@ -102,7 +115,7 @@ public final class LeakCleaner {
                 log("xaero lastRenderEntity cleared");
             }
         } catch (Throwable t) {
-            log("FAIL xaero: " + t);
+            warn("FAIL xaero: " + t);
         }
     }
 
@@ -196,7 +209,7 @@ public final class LeakCleaner {
     private static void clearStalePlayers(String className, String fieldName, Object mc) {
         Class<?> c = load(className);
         if (c == null) {
-            log("skip " + className + " (class missing)");
+            debug("skip " + className + " (class missing)");
             return;
         }
         try {
@@ -204,7 +217,7 @@ public final class LeakCleaner {
             f.setAccessible(true);
             Object o = f.get(null);
             if (!(o instanceof Map<?, ?> map)) {
-                log("skip " + className + "." + fieldName + " (not map)");
+                debug("skip " + className + "." + fieldName + " (not map)");
                 return;
             }
             Object player = playerOf(mc);
@@ -216,16 +229,16 @@ public final class LeakCleaner {
                 }
                 return k.getClass().getName().equals("net.minecraft.client.player.LocalPlayer");
             });
-            log("map " + fieldName + ": " + before + " -> " + map.size());
+            debug("map " + fieldName + ": " + before + " -> " + map.size());
         } catch (Throwable t) {
-            log("FAIL " + className + "." + fieldName + ": " + t);
+            warn("FAIL " + className + "." + fieldName + ": " + t);
         }
     }
 
     private static void clearStaleObject(String className, String fieldName, Object mc, Object currentLevel) {
         Class<?> c = load(className);
         if (c == null) {
-            log("skip " + className + " (class missing)");
+            debug("skip " + className + " (class missing)");
             return;
         }
         try {
@@ -265,7 +278,7 @@ public final class LeakCleaner {
                 log("cleared " + className + "." + fieldName + " (" + cn + ")");
             }
         } catch (Throwable t) {
-            log("FAIL " + className + "." + fieldName + ": " + t);
+            warn("FAIL " + className + "." + fieldName + ": " + t);
         }
     }
 
@@ -281,7 +294,7 @@ public final class LeakCleaner {
     private static void clearTouhouMaid() {
         Class<?> c = load("com.github.tartaricacid.touhoulittlemaid.client.animation.gecko.AnimationManager");
         if (c == null) {
-            log("skip AnimationManager (class missing)");
+            debug("skip AnimationManager (class missing)");
             return;
         }
         try {
@@ -305,7 +318,7 @@ public final class LeakCleaner {
                 log("touhoumaid cleared " + n + " animation fields");
             }
         } catch (Throwable t) {
-            log("FAIL touhoumaid: " + t);
+            warn("FAIL touhoumaid: " + t);
         }
     }
 
@@ -315,7 +328,7 @@ public final class LeakCleaner {
             Object dispatcher = mc.getClass().getMethod("getEntityRenderDispatcher").invoke(mc);
             Object renderersObj = field(dispatcher, "renderers");
             if (!(renderersObj instanceof Map<?, ?> renderers)) {
-                log("skip quark (no renderers map)");
+                debug("skip quark (no renderers map)");
                 return;
             }
             int n = 0;
@@ -338,7 +351,7 @@ public final class LeakCleaner {
                 log("quark ToretoiseModel.entity cleared " + n);
             }
         } catch (Throwable t) {
-            log("FAIL quark: " + t);
+            warn("FAIL quark: " + t);
         }
     }
 
@@ -347,7 +360,7 @@ public final class LeakCleaner {
     private static void clearPresenceFootsteps(Object currentLevel) {
         Class<?> c = load("eu.ha3.presencefootsteps.PresenceFootsteps");
         if (c == null) {
-            log("skip PresenceFootsteps (class missing)");
+            debug("skip PresenceFootsteps (class missing)");
             return;
         }
         try {
@@ -358,7 +371,7 @@ public final class LeakCleaner {
             Object soundPlayer = field(acoustics, "soundPlayer");
             Object pendingObj = field(soundPlayer, "pending");
             if (!(pendingObj instanceof List<?> pending)) {
-                log("skip PF pending (not a list)");
+                debug("skip PF pending (not a list)");
                 return;
             }
             List<Object> keep = new ArrayList<>();
@@ -383,7 +396,7 @@ public final class LeakCleaner {
                 log("PF pending: dropped " + dropped + ", kept " + keep.size());
             }
         } catch (Throwable t) {
-            log("FAIL PresenceFootsteps: " + t);
+            warn("FAIL PresenceFootsteps: " + t);
         }
     }
 
@@ -396,12 +409,12 @@ public final class LeakCleaner {
         try {
             Class<?> laClass = load("dev.engine_room.flywheel.lib.util.LevelAttached");
             if (laClass == null) {
-                log("skip flywheel (class missing)");
+                debug("skip flywheel (class missing)");
                 return;
             }
             Object all = staticField("dev.engine_room.flywheel.lib.util.LevelAttached", "ALL");
             if (!(all instanceof Iterable<?> refs)) {
-                log("skip flywheel (no ALL deque)");
+                debug("skip flywheel (no ALL deque)");
                 return;
             }
             Class<?> cacheIface = load("com.google.common.cache.Cache");
@@ -473,14 +486,14 @@ public final class LeakCleaner {
                 log("flywheel LevelAttached: removed " + removed + " stale entries");
             }
         } catch (Throwable t) {
-            log("FAIL flywheel: " + t);
+            warn("FAIL flywheel: " + t);
         }
     }
 
     /** YesSteveModel：静态渲染器缓存了上一次渲染的 LocalPlayer 模型（安全可置空，渲染时会自动重建） */    private static void clearYsmPlayerCache(Object mc) {
         Class<?> holder = load("com.elfmcys.yesstevemodel.oooO0Ooo0oOOOOooOoo00Oo0");
         if (holder == null) {
-            log("skip YSM (class missing)");
+            debug("skip YSM (class missing)");
             return;
         }
         try {
@@ -500,7 +513,7 @@ public final class LeakCleaner {
                 log("YSM cached player model cleared");
             }
         } catch (Throwable t) {
-            log("FAIL YSM: " + t);
+            warn("FAIL YSM: " + t);
         }
     }
 
@@ -551,7 +564,7 @@ public final class LeakCleaner {
                 }
             }
         } catch (Throwable t) {
-            log("FAIL toms-storage: " + t);
+            warn("FAIL toms-storage: " + t);
         }
         try {
             Class<?> nt = load("org.antarcticgardens.cna.content.electricity.network.NetworkTicker");
@@ -562,7 +575,7 @@ public final class LeakCleaner {
                 }
             }
         } catch (Throwable t) {
-            log("FAIL cna: " + t);
+            warn("FAIL cna: " + t);
         }
         try {
             Class<?> tunnel = load("com.simibubi.create.content.logistics.tunnel.BrassTunnelBlockEntity");
@@ -576,7 +589,7 @@ public final class LeakCleaner {
                 }
             }
         } catch (Throwable t) {
-            log("FAIL create tunnel: " + t);
+            warn("FAIL create tunnel: " + t);
         }
     }
 
@@ -643,7 +656,7 @@ public final class LeakCleaner {
                 log("YSM preview models replaced " + replaced);
             }
         } catch (Throwable t) {
-            log("FAIL YSM preview: " + t);
+            warn("FAIL YSM preview: " + t);
         }
     }
 
@@ -687,7 +700,7 @@ public final class LeakCleaner {
                 log("touhoulittlemaid currentAnimatable cleared " + cleared);
             }
         } catch (Throwable t) {
-            log("FAIL touhoulittlemaid: " + t);
+            warn("FAIL touhoulittlemaid: " + t);
         }
     }
 
@@ -706,7 +719,7 @@ public final class LeakCleaner {
                 log("xaero MinimapWriter.prevWorld cleared");
             }
         } catch (Throwable t) {
-            log("FAIL xaero writer: " + t);
+            warn("FAIL xaero writer: " + t);
         }
     }
 
@@ -733,7 +746,7 @@ public final class LeakCleaner {
                 log("immersive_melodies progress cleared " + removed);
             }
         } catch (Throwable t) {
-            log("FAIL immersive_melodies: " + t);
+            warn("FAIL immersive_melodies: " + t);
         }
     }
 

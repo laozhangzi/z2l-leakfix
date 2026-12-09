@@ -23,7 +23,8 @@ dependencies {
     // Compile-only NeoForge APIs, bundled in libs/ so the build works offline.
     compileOnly files(
             'libs/loader-4.0.45.jar',
-            'libs/mergetool-2.0.0-api.jar'
+            'libs/mergetool-2.0.0-api.jar',
+            'libs/slf4j-api-2.0.17.jar'
     )
 }
 
