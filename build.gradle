@@ -1,0 +1,48 @@
+plugins {
+    id 'java'
+}
+
+group = 'com.z2l'
+version = '1.0.0'
+
+base {
+    archivesName = 'z2l-leakfix'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+dependencies {
+    // Compile-only NeoForge APIs, bundled in libs/ so the build works offline.
+    compileOnly files(
+            'libs/loader-4.0.45.jar',
+            'libs/mergetool-2.0.0-api.jar'
+    )
+}
+
+def modVersion = version
+
+processResources {
+    inputs.property 'version', modVersion
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand version: modVersion
+    }
+}
+
+jar {
+    manifest {
+        attributes(
+                'Specification-Title': "Z2L's leakfix",
+                'Specification-Version': project.version,
+                'Implementation-Title': "Z2L's leakfix",
+                'Implementation-Version': project.version
+        )
+    }
+}

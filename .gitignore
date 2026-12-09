@@ -1,0 +1,19 @@
+# Gradle
+.gradle/
+build/
+out/
+
+# Compiled classes
+classes/
+*.class
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# OS
+Thumbs.db
+.DS_Store

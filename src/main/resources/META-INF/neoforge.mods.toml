@@ -1,0 +1,25 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="z2l_leakfix"
+version="${version}"
+displayName="Z2L's leakfix"
+description="Clears known stale client and integrated-server caches when leaving or switching worlds, so old levels and players can be garbage-collected. Reflection-based and fail-safe; does not touch Create contraptions or Xaero map teleport."
+authors="Z2L, DeepSeek"
+displayTest="IGNORE_SERVER_VERSION"
+
+[[dependencies.z2l_leakfix]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.0,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.z2l_leakfix]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.22)"
+ordering="NONE"
+side="CLIENT"
