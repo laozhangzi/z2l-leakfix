@@ -2,10 +2,10 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-A small client-side NeoForge mod that clears known stale static caches when you leave or switch
-worlds. It was written for a specific Minecraft 1.21.1 modpack where switching between saves
-slowly accumulated old `ClientLevel` / `LocalPlayer` / `IntegratedServer` instances until the
-game ran out of memory.
+A small client-side NeoForge mod that clears known stale static caches when you change dimension,
+leave a world or switch saves. It was written for a specific Minecraft 1.21.1 modpack where
+switching between saves slowly accumulated old `ClientLevel` / `LocalPlayer` / `IntegratedServer`
+instances until the game ran out of memory.
 
 The mod does not change gameplay. Its cleanups are reflection-based, guarded by `try/catch`,
 and log failures as `[z2l-leakfix] FAIL ...` instead of crashing.
@@ -40,12 +40,24 @@ Server-side maps are cleaned on the server thread when a server is running, and 
 belonging to an old server are removed. Entries of the current save (including all its
 dimensions) are never touched.
 
+## Dimension switching
+
+Changing dimension (Overworld, Nether, End or a modded dimension) replaces `Minecraft.level`
+while the same integrated server keeps running. The mod treats that as a level change and clears
+the client-side caches that still point at the previous `ClientLevel` (Flywheel virtual worlds,
+Xaero's `prevWorld` / `lastRenderEntity`, YesSteveModel preview models, the maid renderer cache,
+Immersive Melodies progress and Presence Footsteps pending sounds), so the previous dimension and
+its players can be garbage-collected.
+
+Server-side caches are only pruned for old servers; the current save's other dimensions are
+never touched, so cross-dimension contraptions and teleport logic keep working.
+
 ## How it works
 
-A daemon thread watches `Minecraft.level`. When it changes, the mod waits 1.5 s and runs a
-cleanup pass on the client thread; the pass is repeated at 5 s, 10 s and 20 s so late-created
-objects are also covered. The optional server-side pass is dispatched through
-`MinecraftServer.execute`.
+A daemon thread watches `Minecraft.level`. When it changes — a dimension change, returning to the
+title screen or loading another save — the mod waits 1.5 s and runs a cleanup pass on the client
+thread; the pass is repeated at 5 s, 10 s and 20 s so late-created objects are also covered. The
+optional server-side pass is dispatched through `MinecraftServer.execute`.
 
 ## Notes
 
