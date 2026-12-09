@@ -63,11 +63,6 @@ Minecraft 1.21.1 整合包写的——在两个存档之间来回切换时，旧
 
 构建需要 JDK 21 或更高版本；编译器目标为 Java 21 字节码（`--release 21`）。
 
-## 贡献者
-
-- **[Z2L](https://github.com/laozhangzi)** —— 作者、维护者
-- **DeepSeek** —— 代码分析、调试与修复
-
 ## 许可证
 
 MIT，见 [LICENSE](LICENSE)。
