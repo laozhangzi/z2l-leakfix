@@ -3,7 +3,7 @@ plugins {
 }
 
 group = 'com.z2l'
-version = '1.0.1'
+version = '1.1.0'
 
 base {
     archivesName = 'z2l-leakfix'

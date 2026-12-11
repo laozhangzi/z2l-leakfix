@@ -6,6 +6,10 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,6 +20,17 @@ import org.slf4j.LoggerFactory;
  */
 public final class LeakCleaner {
     private static final Logger LOGGER = LoggerFactory.getLogger("z2l-leakfix");
+
+    private static final int[] CLEAN_DELAYS_MS = {2000, 5000, 10000, 20000};
+    private static final ScheduledExecutorService SCHEDULER =
+            Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "z2l-leakfix-clean");
+                t.setDaemon(true);
+                return t;
+            });
+    private static final List<ScheduledFuture<?>> PENDING = new ArrayList<>();
+
+    private static String lastWatchFailure;
 
     private static final String[][] STALE_PLAYER_MAPS = {
             {"slimeknights.mantle.util.OffhandCooldownTracker", "TRACKERS"},
@@ -54,23 +69,53 @@ public final class LeakCleaner {
                 Object level = mcClass.getField("level").get(mc);
                 if (level != lastLevel) {
                     lastLevel = level;
-                    final Object targetLevel = level;
-                    for (final int delay : new int[]{2000, 5000, 10000, 20000}) {
-                        Thread t = new Thread(() -> {
-                            try {
-                                Thread.sleep(delay);
-                                mcClass.getMethod("execute", Runnable.class)
-                                        .invoke(mc, (Runnable) () -> clean(mc, targetLevel));
-                            } catch (Throwable ignored) {
-                            }
-                        }, "leakfix-clean-" + delay);
-                        t.setDaemon(true);
-                        t.start();
-                    }
+                    scheduleCleanups(mc, mcClass, level);
                 }
-            } catch (Throwable ignored) {
+            } catch (Throwable t) {
+                logWatchFailure(t);
             }
         }
+    }
+
+    /** 世界变化时重新排一批清理任务，先取消上一批，避免快速切换时任务叠加 */
+    private static void scheduleCleanups(Object mc, Class<?> mcClass, Object level) {
+        cancelPending();
+        for (int delay : CLEAN_DELAYS_MS) {
+            try {
+                ScheduledFuture<?> future = SCHEDULER.schedule(() -> {
+                    try {
+                        mcClass.getMethod("execute", Runnable.class)
+                                .invoke(mc, (Runnable) () -> clean(mc, level));
+                    } catch (Throwable t) {
+                        debug("clean dispatch failed: " + t);
+                    }
+                }, delay, TimeUnit.MILLISECONDS);
+                synchronized (PENDING) {
+                    PENDING.add(future);
+                }
+            } catch (Throwable t) {
+                debug("schedule failed: " + t);
+            }
+        }
+    }
+
+    private static void cancelPending() {
+        synchronized (PENDING) {
+            for (ScheduledFuture<?> future : PENDING) {
+                future.cancel(false);
+            }
+            PENDING.clear();
+        }
+    }
+
+    /** 同一个错误只报一次，避免轮询线程每 500ms 刷一条 WARN */
+    private static void logWatchFailure(Throwable t) {
+        String message = t.getClass().getName() + ": " + t.getMessage();
+        if (!message.equals(lastWatchFailure)) {
+            lastWatchFailure = message;
+            warn("watcher error: " + message);
+        }
+        LOGGER.debug("watcher error", t);
     }
 
     private static void clean(Object mc, Object currentLevel) {
@@ -213,7 +258,7 @@ public final class LeakCleaner {
             return;
         }
         try {
-            Field f = c.getDeclaredField(fieldName);
+            Field f = findField(c, fieldName);
             f.setAccessible(true);
             Object o = f.get(null);
             if (!(o instanceof Map<?, ?> map)) {
@@ -242,7 +287,7 @@ public final class LeakCleaner {
             return;
         }
         try {
-            Field f = c.getDeclaredField(fieldName);
+            Field f = findField(c, fieldName);
             f.setAccessible(true);
             Object cur = f.get(null);
             if (cur == null) {
@@ -490,7 +535,8 @@ public final class LeakCleaner {
         }
     }
 
-    /** YesSteveModel：静态渲染器缓存了上一次渲染的 LocalPlayer 模型（安全可置空，渲染时会自动重建） */    private static void clearYsmPlayerCache(Object mc) {
+    /** YesSteveModel：静态渲染器缓存了上一次渲染的 LocalPlayer 模型（安全可置空，渲染时会自动重建） */
+    private static void clearYsmPlayerCache(Object mc) {
         Class<?> holder = load("com.elfmcys.yesstevemodel.oooO0Ooo0oOOOOooOoo00Oo0");
         if (holder == null) {
             debug("skip YSM (class missing)");

@@ -12,7 +12,7 @@ import net.neoforged.fml.common.Mod;
 @Mod(value = "z2l_leakfix", dist = Dist.CLIENT)
 public class LeakFixMod {
     public LeakFixMod() {
-        Thread t = new Thread(LeakCleaner::watchLoop, "leakfix-cleaner");
+        Thread t = new Thread(LeakCleaner::watchLoop, "z2l-leakfix-watch");
         t.setDaemon(true);
         t.start();
     }

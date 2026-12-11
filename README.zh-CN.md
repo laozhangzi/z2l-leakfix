@@ -69,7 +69,7 @@ Immersive Melodies 进度表、Presence Footsteps 待播放音效），让旧维
 ./gradlew build
 ```
 
-产物位于 `build/libs/z2l-leakfix-1.0.1.jar`。
+产物位于 `build/libs/z2l-leakfix-1.1.0.jar`。
 
 构建需要 JDK 21 或更高版本；编译器目标为 Java 21 字节码（`--release 21`）。
 
