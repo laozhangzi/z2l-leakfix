@@ -400,7 +400,11 @@ public final class LeakCleaner {
         }
     }
 
-    /** Presence Footsteps：延迟音效队列会无限保留旧世界的 LivingEntity（LocalPlayer），切世界后清掉 */
+    /**
+     * Presence Footsteps：DelayedSoundPlayer.pending 是 List&lt;PendingSound&gt;，
+     * 每个 PendingSound.location 是一个 LivingEntity（已用 1.12.0-beta.1 的 class 文件确认），
+     * 因此可以用实体的 level() 判断是否属于旧世界。切世界后队列里剩下的必然全是旧实体，直接丢弃。
+     */
     @SuppressWarnings("unchecked")
     private static void clearPresenceFootsteps(Object currentLevel) {
         Class<?> c = load("eu.ha3.presencefootsteps.PresenceFootsteps");
